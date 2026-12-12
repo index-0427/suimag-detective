@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>証拠ボード</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app" class="hidden">
+    <header>
+      <div>
+        <div class="eyebrow">違法探偵 · 証拠ボード</div>
+        <h1 id="title"></h1>
+      </div>
+      <div class="header-right">
+        <span id="timer"></span>
+        <button id="close" title="閉じる（Esc）">閉じる</button>
+      </div>
+    </header>
+    <main>
+      <section id="canvas">
+        <svg id="links"></svg>
+      </section>
+      <aside>
+        <p id="summary"></p>
+        <div class="help">
+          カードはドラッグで動かせます。「つなぐ」を押してから別のカードを押すと線が引けます。線を押すと消えます。
+        </div>
+        <h2>推理を提出</h2>
+        <form id="submit-form"></form>
+        <button id="submit" class="primary">提出する</button>
+      </aside>
+    </main>
+    <div id="link-picker" class="hidden">
+      <div class="picker-title">この二つの関係は？</div>
+      <div id="link-options"></div>
+      <button id="link-cancel">やめる</button>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
