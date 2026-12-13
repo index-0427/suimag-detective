@@ -83,7 +83,7 @@ local function buildWorld(view)
                 coords = clue.coords, radius = 0.8, debug = Config.Debug,
                 options = { {
                     name = 'suimag_clue_' .. clue.id, label = clue.label, icon = 'fa-solid fa-magnifying-glass', distance = 2.0,
-                    items = clue.kind == 'print' and Config.Items.printKit or nil,
+                    items = (clue.kind == 'print' or clue.kind == 'evidence') and Config.Kit.item or nil,
                     onSelect = function() investigate(clue) end,
                 } },
             })
@@ -97,7 +97,7 @@ local function buildWorld(view)
             if not b.opened then
                 option = {
                     name = 'suimag_breakin_' .. b.id, label = L.breakin_label, icon = 'fa-solid fa-key', distance = 2.0,
-                    items = Config.Items.lockpick,
+                    items = Config.Kit.item,
                     onSelect = function() breakin(b) end,
                 }
             else
@@ -175,11 +175,24 @@ end
 -- 情報屋
 local function openBrokerMenu()
     local v = State.view
+    local options = {
+        {
+            title = L.kit_buy:format(Config.Kit.price), icon = 'fa-solid fa-briefcase',
+            onSelect = function()
+                local ok, result = lib.callback.await('suimag-detective:server:buyKit', false)
+                if not ok then
+                    if result then notify(result, 'error') end
+                    return
+                end
+                notify(L.kit_bought, 'success')
+            end,
+        },
+    }
     if not v then
-        notify(L.no_case, 'error')
+        lib.registerContext({ id = 'suimag_broker', title = L.broker_title, options = options })
+        lib.showContext('suimag_broker')
         return
     end
-    local options = {}
     for _, info in ipairs(v.brokerInfo) do
         if not info.bought then
             options[#options + 1] = {
@@ -241,13 +254,20 @@ local function restore()
     if view then applyView(view) end
 end
 
-RegisterCommand(Config.BoardCommand, function()
+local function openBoard()
     if not State.view then
         notify(L.no_case, 'error')
         return
     end
     Board.open(State.view)
-end, false)
+end
+
+RegisterCommand(Config.BoardCommand, openBoard, false)
+
+-- 調査キットをインベントリから使うと証拠ボードが開く（ox_inventory の client.export から呼ばれる）
+exports('useKit', function()
+    openBoard()
+end)
 
 RegisterNetEvent('QBCore:Client:OnPlayerLoaded', restore)
 

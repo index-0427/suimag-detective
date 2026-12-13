@@ -2,23 +2,25 @@ Config = {}
 
 Config.Debug = false
 
--- ox_inventory に登録するアイテム名（install/ox_inventory_items.lua を参照）
-Config.Items = {
-    printKit = 'suimag_print_kit',   -- 指紋採取キット（1回で1個消費）
-    printCard = 'suimag_print_card', -- 採取した指紋（metadata に案件ID・指紋ID）
-    evidence = 'suimag_evidence',    -- 押収した証拠品（metadata に案件ID・手がかりID）
-    lockpick = 'lockpick',           -- 既存のロックピックを使う想定。サーバーに合わせて変更
+-- 調査キット：この副業で使うアイテムはこれ1つだけ（install/ox_inventory_items.lua を参照）
+-- 指紋採取・証拠品の回収・ドアの解錠に使う。使っても減らない。インベントリから使うと証拠ボードが開く
+-- 採った指紋や証拠品はアイテムにせず、案件の記録（ボードのカード）として残る
+Config.Kit = {
+    item = 'suimag_investigation_kit',
+    price = 1500, -- 情報屋で買うときの値段
 }
 
--- 受注ポイント（仮座標：実機で要調整）
+-- 受注ポイント：ベスプッチビーチのマスク屋前（test02 の既存座標と 25m 以上離した。高さと向きは実機で要確認）
+-- 旧座標のレギオンスクエア (195.17, -933.77) は vzn-liars の NPC などと重なっていた
 Config.ContractPoint = {
-    coords = vec4(195.17, -933.77, 30.69, 144.0),
+    coords = vec4(-1337.7, -1277.3, 4.9, 290.0),
     model = 'a_m_m_eastsa_02',
 }
 
--- 情報屋（仮座標：実機で要調整）
+-- 情報屋：ベスプッチの Smoke on the Water 前（高さと向きは実機で要確認）
+-- 旧座標のテキーラ・ラは店舗・セーフゾーンで、fr-noNpc が周囲の NPC を消すため使えない
 Config.Broker = {
-    coords = vec4(-559.6, 286.2, 82.18, 265.0),
+    coords = vec4(-1171.9, -1572.4, 4.66, 125.0),
     model = 'g_m_m_armboss_01',
     analyzePrice = 500,
 }
