@@ -48,7 +48,7 @@ Cases.heirloom_watch = {
         },
     },
 
-    -- 現場の手がかり。kind = 'look'（見るだけ）/'print'（指紋キットが必要）/'evidence'（証拠品として持ち帰る）
+    -- 現場の手がかり。kind = 'look'（見るだけ）/'print'（調査キットで指紋を採る）/'evidence'（調査キットで証拠品を回収する）
     clues = {
         {
             id = 'door', label = '玄関ドアの指紋を採る', kind = 'print', printId = 'p_haskin',

@@ -74,16 +74,8 @@ local function findInstance(src)
     return inst, citizenid
 end
 
--- 案件に紐づくアイテム（指紋カード・証拠品）を回収する
-local function removeCaseItems(src, caseId)
-    for _, name in ipairs({ Config.Items.printCard, Config.Items.evidence }) do
-        local slots = exports.ox_inventory:Search(src, 'slots', name) or {}
-        for _, slot in pairs(slots) do
-            if slot.metadata and slot.metadata.caseId == caseId then
-                exports.ox_inventory:RemoveItem(src, name, slot.count, nil, slot.slot)
-            end
-        end
-    end
+local function hasKit(src)
+    return exports.ox_inventory:GetItemCount(src, Config.Kit.item) > 0
 end
 
 local function pickCase()
@@ -118,7 +110,7 @@ lib.callback.register('suimag-detective:server:takeContract', function(src)
         caseId = caseId,
         src = src,
         expiresAt = os.time() + Config.Case.timeLimitMinutes * 60,
-        known = {}, cards = {}, done = {}, unlocked = {}, opened = {}, searched = {}, bought = {},
+        known = {}, cards = {}, done = {}, unlocked = {}, opened = {}, searched = {}, bought = {}, prints = {},
         board = { positions = {}, links = {} },
     }
     for id, b in pairs(case.breakins) do
@@ -141,34 +133,12 @@ lib.callback.register('suimag-detective:server:investigate', function(src, clueI
     if inst.done[clue.id] then return false, L.already end
     if not isNear(src, clue.coords) then return false, L.too_far end
 
-    -- test02 の ox_inventory はグリッド版。マスに空きがないと AddItem が失敗するので、先に確かめる
+    -- 指紋採取と証拠品の回収には調査キットが要る。採ったものはアイテムにせず案件の記録に残す
+    if clue.kind == 'print' or clue.kind == 'evidence' then
+        if not hasKit(src) then return false, L.need_kit end
+    end
     if clue.kind == 'print' then
-        if exports.ox_inventory:GetItemCount(src, Config.Items.printKit) < 1 then
-            return false, L.need_item:format('指紋採取キット')
-        end
-        local meta = {
-            caseId = inst.caseId, printId = clue.printId, analyzed = false,
-            label = '指紋カード（未鑑定）', description = clue.card.title,
-        }
-        if not exports.ox_inventory:CanCarryItem(src, Config.Items.printCard, 1, meta) then
-            return false, L.inv_full
-        end
-        if not exports.ox_inventory:RemoveItem(src, Config.Items.printKit, 1) then
-            return false, L.need_item:format('指紋採取キット')
-        end
-        if not exports.ox_inventory:AddItem(src, Config.Items.printCard, 1, meta) then
-            exports.ox_inventory:AddItem(src, Config.Items.printKit, 1) -- キットを返す
-            return false, L.inv_full
-        end
-    elseif clue.kind == 'evidence' then
-        local meta = {
-            caseId = inst.caseId, clueId = clue.id,
-            label = clue.card.title, description = clue.card.text,
-        }
-        if not exports.ox_inventory:CanCarryItem(src, Config.Items.evidence, 1, meta)
-            or not exports.ox_inventory:AddItem(src, Config.Items.evidence, 1, meta) then
-            return false, L.inv_full
-        end
+        inst.prints[clue.printId] = inst.prints[clue.printId] or { analyzed = false }
     end
 
     inst.done[clue.id] = true
@@ -185,9 +155,7 @@ lib.callback.register('suimag-detective:server:breakin', function(src, breakinId
     if not inst.unlocked[breakinId] then return false, L.breakin_locked end
     if inst.opened[breakinId] then return true, publicView(inst) end
     if not isNear(src, b.coords) then return false, L.too_far end
-    if exports.ox_inventory:GetItemCount(src, Config.Items.lockpick) < 1 then
-        return false, L.need_item:format('ロックピック')
-    end
+    if not hasKit(src) then return false, L.need_kit end
 
     if not skillOk then
         Profile.addHeat(citizenid, Config.Heat.breakinFail)
@@ -235,32 +203,46 @@ lib.callback.register('suimag-detective:server:brokerBuy', function(src, infoId)
     return true, publicView(inst)
 end)
 
+-- 調査キットは案件がなくても情報屋で買える。1つあれば足りるので2つ目は売らない
+lib.callback.register('suimag-detective:server:buyKit', function(src)
+    local player = getPlayer(src)
+    if not player then return false end
+    if not isNear(src, Config.Broker.coords.xyz) then return false, L.too_far end
+    if hasKit(src) then return false, L.kit_have end
+    if not exports.ox_inventory:CanCarryItem(src, Config.Kit.item, 1) then return false, L.inv_full end
+    if not player.Functions.RemoveMoney('cash', Config.Kit.price, 'suimag-detective-kit') then
+        return false, L.broker_no_money
+    end
+    if not exports.ox_inventory:AddItem(src, Config.Kit.item, 1) then
+        player.Functions.AddMoney('cash', Config.Kit.price, 'suimag-detective-kit-refund')
+        return false, L.inv_full
+    end
+    return true
+end)
+
 lib.callback.register('suimag-detective:server:brokerAnalyze', function(src)
     local inst = findInstance(src)
     if not inst then return false, L.no_case end
     if not isNear(src, Config.Broker.coords.xyz) then return false, L.too_far end
     local case = Cases[inst.caseId]
 
-    local target
-    for _, slot in pairs(exports.ox_inventory:Search(src, 'slots', Config.Items.printCard) or {}) do
-        local m = slot.metadata
-        if m and m.caseId == inst.caseId and not m.analyzed and case.prints[m.printId] then
-            target = slot
+    -- 採取済みで未鑑定の指紋を1つ選ぶ
+    local targetId
+    for printId, p in pairs(inst.prints) do
+        if not p.analyzed and case.prints[printId] then
+            targetId = printId
             break
         end
     end
-    if not target then return false, L.broker_no_print end
+    if not targetId then return false, L.broker_no_print end
 
     local player = getPlayer(src)
     if not player.Functions.RemoveMoney('cash', Config.Broker.analyzePrice, 'suimag-detective-analyze') then
         return false, L.broker_no_money
     end
 
-    local owner = case.prints[target.metadata.printId]
-    local meta = target.metadata
-    meta.analyzed = true
-    meta.label = ('指紋カード：%s'):format(owner.name)
-    exports.ox_inventory:SetMetadata(src, target.slot, meta)
+    local owner = case.prints[targetId]
+    inst.prints[targetId].analyzed = true
     addCards(inst, { owner.card })
     if owner.unlock then inst.unlocked[owner.unlock] = true end
     return true, publicView(inst), owner.name
@@ -313,7 +295,6 @@ lib.callback.register('suimag-detective:server:submit', function(src, answers)
         Profile.addReputation(citizenid, Config.Reputation.fail)
     end
 
-    removeCaseItems(src, inst.caseId)
     active[citizenid] = nil
     return true, { correct = correct, total = total, reward = reward }
 end)
@@ -321,7 +302,6 @@ end)
 lib.callback.register('suimag-detective:server:abandon', function(src)
     local inst, citizenid = findInstance(src)
     if not inst then return false end
-    removeCaseItems(src, inst.caseId)
     active[citizenid] = nil
     Profile.addReputation(citizenid, Config.Reputation.expired)
     return true
@@ -337,7 +317,6 @@ CreateThread(function()
                 active[citizenid] = nil
                 Profile.addReputation(citizenid, Config.Reputation.expired)
                 if inst.src and GetPlayerName(inst.src) then
-                    removeCaseItems(inst.src, inst.caseId)
                     notify(inst.src, L.case_expired, 'error')
                     TriggerClientEvent('suimag-detective:client:caseEnded', inst.src)
                 end

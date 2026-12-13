@@ -2,12 +2,12 @@ Config = {}
 
 Config.Debug = false
 
--- ox_inventory に登録するアイテム名（install/ox_inventory_items.lua を参照）
-Config.Items = {
-    printKit = 'suimag_print_kit',   -- 指紋採取キット（1回で1個消費）
-    printCard = 'suimag_print_card', -- 採取した指紋（metadata に案件ID・指紋ID）
-    evidence = 'suimag_evidence',    -- 押収した証拠品（metadata に案件ID・手がかりID）
-    lockpick = 'lockpick',           -- 既存のロックピックを使う想定。サーバーに合わせて変更
+-- 調査キット：この副業で使うアイテムはこれ1つだけ（install/ox_inventory_items.lua を参照）
+-- 指紋採取・証拠品の回収・ドアの解錠に使う。使っても減らない。インベントリから使うと証拠ボードが開く
+-- 採った指紋や証拠品はアイテムにせず、案件の記録（ボードのカード）として残る
+Config.Kit = {
+    item = 'suimag_investigation_kit',
+    price = 1500, -- 情報屋で買うときの値段
 }
 
 -- 受注ポイント：ベスプッチビーチのマスク屋前（test02 の既存座標と 25m 以上離した。高さと向きは実機で要確認）
