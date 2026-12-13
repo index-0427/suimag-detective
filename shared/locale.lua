@@ -14,6 +14,7 @@ L = {
     too_far = '遠すぎる',
     already = 'もう調べた',
     need_item = '%s が必要だ',
+    inv_full = '持ち物がいっぱいで持ち帰れない',
     clue_found = '手がかりを得た：%s',
     print_taken = '指紋を採取した',
     breakin_label = 'ドアをこじ開ける',

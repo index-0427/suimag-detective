@@ -84,8 +84,9 @@ Cases.heirloom_watch = {
     -- 不法侵入できる場所。unlockedAtStart=false なら手がかりで解放する
     breakins = {
         apartment = {
-            label = 'ハスキンのアパート',
-            coords = vec3(1229.2, -725.4, 60.8),
+            label = 'ハスキンの家',
+            -- 旧座標 (1229.2, -725.4) は satou_houserobbery #139 と同じ家だったので移した。高さは実機で要確認
+            coords = vec3(1303.1, -527.4, 71.4),
             unlockedAtStart = false,
             cards = {
                 { id = 'receipt', type = 'place', title = '港の貸し倉庫の領収書', text = '事件の翌日付。倉庫番号 B-14。' },
@@ -102,7 +103,7 @@ Cases.heirloom_watch = {
         },
         {
             id = 'haskin_address', label = 'レイ・ハスキンの住所', price = 800,
-            cards = { { id = 'haskin_home', type = 'place', title = 'ハスキンのアパート', text = 'ミラーパークの集合住宅。' } },
+            cards = { { id = 'haskin_home', type = 'place', title = 'ハスキンの家', text = 'ミラーパークの一軒家。' } },
             unlock = 'apartment',
         },
     },

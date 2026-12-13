@@ -10,15 +10,14 @@ FiveM / Qbox 用の副業リソースです。NPC から依頼を受け、現場
 
 ## 依存
 
-qbx_core / ox_lib / ox_inventory / ox_target / oxmysql（ox 系は暫定。実機で確認予定）
+qbx_core / ox_lib / ox_inventory / ox_target / oxmysql（test02 で確認済み：qbx_core 1.23.0、ox_lib 3.32.3、ox_target 1.17.3、oxmysql 2.12.3、ox_inventory 2.45.0 グリッド版フォーク）
 
 ## 導入
 
-1. このリポジトリを `resources/[suimag]/suimag-detective` などに置く（フォルダ名は `suimag-detective`）
+1. このリポジトリを `resources/[standalone]/suimag-detective` に置く（フォルダ名は `suimag-detective`）。test02 では suimag 系はここに置いている。`[standalone]` は server.cfg で `[ox]`・`[qbx]` の後に `ensure` されるので、server.cfg への追記は不要。置いた時点で次の再起動から自動で起動する点に注意
 2. `sql/install.sql` を DB に流す
-3. `install/ox_inventory_items.lua` の中身を `ox_inventory/data/items.lua` に追記する
-4. `server.cfg` に `ensure suimag-detective` を追加する（ox_lib・ox_target・ox_inventory より後）
-5. `config.lua` の座標を実際のマップに合わせる（今の座標はすべて仮）
+3. `install/ox_inventory_items.lua` の中身を `ox_inventory/data/items.lua` に追記する（test02 の ox_inventory はグリッド版。`width`/`height` を省くと 1×1）
+4. `config.lua` と `server/cases/*.lua` の座標を実機で確かめる。test02 の既存リソースと重ならない場所に置き直してあるが、高さ（z）と向きは未確認
 
 ## 遊び方（MVP）
 

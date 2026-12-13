@@ -141,19 +141,34 @@ lib.callback.register('suimag-detective:server:investigate', function(src, clueI
     if inst.done[clue.id] then return false, L.already end
     if not isNear(src, clue.coords) then return false, L.too_far end
 
+    -- test02 の ox_inventory はグリッド版。マスに空きがないと AddItem が失敗するので、先に確かめる
     if clue.kind == 'print' then
+        if exports.ox_inventory:GetItemCount(src, Config.Items.printKit) < 1 then
+            return false, L.need_item:format('指紋採取キット')
+        end
+        local meta = {
+            caseId = inst.caseId, printId = clue.printId, analyzed = false,
+            label = '指紋カード（未鑑定）', description = clue.card.title,
+        }
+        if not exports.ox_inventory:CanCarryItem(src, Config.Items.printCard, 1, meta) then
+            return false, L.inv_full
+        end
         if not exports.ox_inventory:RemoveItem(src, Config.Items.printKit, 1) then
             return false, L.need_item:format('指紋採取キット')
         end
-        exports.ox_inventory:AddItem(src, Config.Items.printCard, 1, {
-            caseId = inst.caseId, printId = clue.printId, analyzed = false,
-            label = '指紋カード（未鑑定）', description = clue.card.title,
-        })
+        if not exports.ox_inventory:AddItem(src, Config.Items.printCard, 1, meta) then
+            exports.ox_inventory:AddItem(src, Config.Items.printKit, 1) -- キットを返す
+            return false, L.inv_full
+        end
     elseif clue.kind == 'evidence' then
-        exports.ox_inventory:AddItem(src, Config.Items.evidence, 1, {
+        local meta = {
             caseId = inst.caseId, clueId = clue.id,
             label = clue.card.title, description = clue.card.text,
-        })
+        }
+        if not exports.ox_inventory:CanCarryItem(src, Config.Items.evidence, 1, meta)
+            or not exports.ox_inventory:AddItem(src, Config.Items.evidence, 1, meta) then
+            return false, L.inv_full
+        end
     end
 
     inst.done[clue.id] = true
